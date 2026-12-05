@@ -334,6 +334,37 @@
     color: var(--primary-ink);
 }
 
+/* ---------- تحميل أرقام الإحصائيات (skeleton ناعم) ----------
+   الرقم يبقى في مكانه بنص شفاف ("000") فتبقى الأبعاد مطابقة للرقم الحقيقي
+   ولا يحدث أي قفز في التصميم عند وصول البيانات. */
+.stat-card h3.is-loading {
+    width: fit-content;
+    min-width: 3ch;
+    margin-inline: auto;
+    border-radius: var(--radius-sm);
+    color: transparent;
+    user-select: none;
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--text-muted) 14%, transparent) 25%,
+        color-mix(in srgb, var(--text-muted) 28%, transparent) 50%,
+        color-mix(in srgb, var(--text-muted) 14%, transparent) 75%
+    );
+    background-size: 300% 100%;
+    animation: stat-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes stat-shimmer {
+    from { background-position: 100% 0; }
+    to   { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stat-card h3.is-loading {
+        animation: none;       /* كتلة ثابتة بدون حركة */
+    }
+}
+
 /* ---------- مسار التنقل (Breadcrumb) ---------- */
 .breadcrumb span {
     display: inline-flex;

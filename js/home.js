@@ -16,17 +16,17 @@ async function renderHome() {
             <div class="stats-grid">
 
                 <div class="stat-card">
-                    <h3 id="subjectsCount">...</h3>
+                    <h3 id="subjectsCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
                     <p><i class="ic ic-library" aria-hidden="true"></i> إجمالي المواد المتاحة</p>
                 </div>
 
                 <div class="stat-card">
-                    <h3 id="filesCount">...</h3>
+                    <h3 id="filesCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
                     <p><i class="ic ic-folder" aria-hidden="true"></i> إجمالي الملفات التعليمية</p>
                 </div>
 
                 <div class="stat-card">
-                    <h3 id="professorsCount">...</h3>
+                    <h3 id="professorsCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
                     <p><i class="ic ic-teacher" aria-hidden="true"></i> أعضاء هيئة التدريس</p>
                 </div>
 
@@ -278,20 +278,31 @@ async function renderHome() {
         );
 
 
-        document.getElementById('subjectsCount').textContent = '—';
-
-        document.getElementById('filesCount').textContent = '—';
-
-        document.getElementById('professorsCount').textContent = '—';
+        // فشل الجلب: نوقف التحميل ونعرض شرطة بدل رقم
+        ['subjectsCount', 'filesCount', 'professorsCount'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            finishStatLoading(el);
+            el.textContent = '—';
+        });
 
     }
 
 }
+/* إنهاء حالة التحميل (يُزيل الـ skeleton ويُعيد قراءة الرقم لقارئات الشاشة) */
+function finishStatLoading(element) {
+    element.classList.remove('is-loading');
+    element.removeAttribute('aria-busy');
+    element.removeAttribute('aria-label');
+}
+
 function animateCounter(elementId, target, duration = 1000) {
 
     const element = document.getElementById(elementId);
 
     if (!element) return;
+
+    finishStatLoading(element);
 
     let start = 0;
 
