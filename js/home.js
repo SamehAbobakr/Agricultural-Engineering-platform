@@ -37,6 +37,9 @@ async function renderHome() {
 </div>
 
 
+            <!-- العدّاد التنازلي للامتحانات (يُملأ من جدول exam_countdown، ويبقى مخفيًا إن لم يوجد امتحان قادم) -->
+            <div id="examCountdown" hidden></div>
+
             <h2 class="section-title">
                 اختر القسم التعليمي
             </h2>
@@ -186,6 +189,7 @@ async function renderHome() {
     document.getElementById('contentArea').innerHTML = html;
 
     initFeaturedLabCopy();
+    loadExamCountdown();
 
  
     // =========================================
@@ -373,4 +377,95 @@ function initFeaturedLabCopy() {
             show('تعذر النسخ، انسخه يدويًا', false);
         }
     });
+}
+
+
+/* =========================================
+   العدّاد التنازلي للامتحانات
+========================================= */
+
+/** تاريخ اليوم بتوقيت الجهاز بصيغة YYYY-MM-DD */
+function examLocalDateString(d) {
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
+/** عدد الأيام المتبقية (تقويم محلي، فلا يتأثر بالساعة أو التوقيت الصيفي) */
+function examDaysLeft(dateStr, now) {
+    const parts = String(dateStr).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const exam = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((exam - today) / 86400000);
+}
+
+function renderExamCountdown(exam, now) {
+
+    const box = document.getElementById('examCountdown');
+    if (!box || !exam) return;
+
+    const days = examDaysLeft(exam.exam_date, now || new Date());
+    if (days === null || days < 0) return;
+
+    const parts = exam.exam_date.split('-').map(Number);
+    const dateLabel = new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('ar-EG', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    let big, unit, line;
+    if (days === 0) {
+        big = 'اليوم'; unit = ''; line = 'موعد الامتحان اليوم، بالتوفيق للجميع';
+    } else if (days === 1) {
+        big = 'غدًا'; unit = ''; line = 'الامتحان غدًا، راجع وجهّز نفسك';
+    } else {
+        big = days.toLocaleString('ar-EG'); unit = 'يوم'; line = 'متبقٍّ على الامتحان';
+    }
+
+    box.className = 'exam-countdown' + (days <= 7 ? ' is-soon' : '');
+    box.innerHTML = `
+        <div class="exam-countdown-icon" aria-hidden="true"><i class="ic ic-calendar"></i></div>
+        <div class="exam-countdown-info">
+            <span class="exam-countdown-line"></span>
+            <strong class="exam-countdown-title"></strong>
+            <span class="exam-countdown-date"></span>
+        </div>
+        <div class="exam-countdown-days" role="timer">
+            <b></b><small></small>
+        </div>
+    `;
+
+    // نصوص قادمة من قاعدة البيانات تُوضع بـ textContent (لا HTML)
+    box.querySelector('.exam-countdown-line').textContent = line;
+    box.querySelector('.exam-countdown-title').textContent = exam.title;
+    box.querySelector('.exam-countdown-date').textContent = dateLabel;
+    box.querySelector('.exam-countdown-days b').textContent = big;
+    box.querySelector('.exam-countdown-days small').textContent = unit;
+    box.hidden = false;
+}
+
+async function loadExamCountdown() {
+
+    try {
+
+        const today = examLocalDateString(new Date());
+
+        const { data, error } = await supabaseClient
+            .from('exam_countdown')
+            .select('title, exam_date')
+            .eq('is_active', true)
+            .gte('exam_date', today)
+            .order('exam_date', { ascending: true })
+            .limit(1);
+
+        if (error) throw error;
+
+        if (data && data.length) renderExamCountdown(data[0]);
+
+    } catch (error) {
+
+        // الجدول غير موجود بعد أو لا يوجد اتصال: نخفي الكارت بصمت دون التأثير على الصفحة
+        console.warn('تعذر تحميل العدّاد التنازلي للامتحانات:', error);
+
+    }
+
 }
