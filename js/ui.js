@@ -1761,6 +1761,8 @@ function updateHeaderActiveLink() {
         activeNav = 'community';
     } else if (/\/tools\/tools\.html$/.test(currentPath)) {
         activeNav = 'tools';
+    } else if (/\/opportunities\/opportunities\.html$/.test(currentPath)) {
+        activeNav = 'opportunities';
     }
 
     links.forEach(link => {
