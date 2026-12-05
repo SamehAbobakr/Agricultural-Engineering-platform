@@ -36,8 +36,13 @@ async function renderMaterialPage(subject) {
 
     try {
         // جلب ملفات المادة لمعرفة الأقسام الموجودة فعليًا
-        // (طلب واحد لكل مادة؛ نفس النتيجة تُستخدم لعرض ملفات كل تبويب بدون طلبات إضافية)
-        const files = await loadSubjectFiles(subject.id);
+        const { data: files, error } = await supabaseClient
+            .from('material_files')
+            .select('category, file_order')
+            .eq('subject_id', subject.id)
+            .order('file_order', { ascending: true })
+            .limit(100);
+        if (error) throw error;
 
         // ترتيب الأقسام الأساسي
         const categoryOrder = [
@@ -201,12 +206,7 @@ async function renderMaterialPage(subject) {
         `;
     }
 }
-// رقم آخر طلب تبويب؛ يمنع نتيجة تبويب قديم من الظهور بعد الضغط على تبويب أحدث
-let materialTabRequestId = 0;
-
 async function switchMaterialTab(btnElement, type, subject) {
-
-    const requestId = ++materialTabRequestId;
 
     // =========================================
     // تفعيل التبويب الحالي
@@ -257,13 +257,16 @@ async function switchMaterialTab(btnElement, type, subject) {
     try {
 
         // =========================================
-        // ملفات المادة (من الـ Cache؛ لا طلب جديد عند التنقل بين التبويبات)
+        // جلب الملفات من Supabase
         // =========================================
 
-        const files = await loadSubjectFiles(subject.id);
+        const { data: files, error } = await supabaseClient
+            .from('material_files')
+            .select('*')
+            .eq('subject_id', subject.id)
+            .order('file_order', { ascending: true });
 
-        // لو ضغط المستخدم تبويبًا آخر أثناء الانتظار، لا نكتب نتيجة التبويب القديم فوق الأحدث
-        if (requestId !== materialTabRequestId) return;
+        if (error) throw error;
 
         // =========================================
         // فلترة الملفات

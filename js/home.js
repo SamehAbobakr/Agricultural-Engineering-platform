@@ -1,3 +1,5 @@
+const FEATURED_LAB_URL = 'https://samehabobakr.github.io/agricultural-mechanization-lab/';
+
 async function renderHome() {
 
     currentGrade = '';
@@ -141,37 +143,128 @@ async function renderHome() {
 
             </div>
         </div>
+
+            <!-- كارت مميز: معمل الميكنة الزراعية -->
+            <section class="featured-lab" aria-labelledby="featuredLabTitle">
+                <div class="featured-lab-glow" aria-hidden="true"></div>
+
+                <div class="featured-lab-icon" aria-hidden="true">
+                    <i class="ic ic-wrench"></i>
+                </div>
+
+                <div class="featured-lab-body">
+                    <span class="featured-lab-badge">
+                        <i class="ic ic-star" aria-hidden="true"></i> مورد مميز
+                    </span>
+
+                    <h3 id="featuredLabTitle">معمل الميكنة الزراعية</h3>
+
+                    <p class="featured-lab-desc">
+                        معمل افتراضي تفاعلي لمقررات الميكنة الزراعية، يشرح الآلات والمعدات الزراعية
+                        ومبادئ تشغيلها وحساباتها بشكل مبسّط وعملي يساعدك على الفهم والمذاكرة.
+                    </p>
+                </div>
+
+                <div class="featured-lab-actions">
+                    <a class="featured-btn featured-btn-primary"
+                       href="${FEATURED_LAB_URL}"
+                       target="_blank" rel="noopener noreferrer">
+                        <i class="ic ic-external" aria-hidden="true"></i>
+                        <span>فتح الرابط</span>
+                    </a>
+
+                    <button type="button" class="featured-btn featured-btn-ghost" id="featuredCopyBtn">
+                        <i class="ic ic-copy" aria-hidden="true"></i>
+                        <span>نسخ الرابط</span>
+                    </button>
+                </div>
+            </section>
     `;
 
 
 
     document.getElementById('contentArea').innerHTML = html;
 
+    initFeaturedLabCopy();
+
  
     // =========================================
     // جلب الإحصائيات من Supabase
-    // (من الـ Cache داخل js/supabase.js؛ لا طلبات جديدة عند الرجوع للرئيسية)
     // =========================================
 
     try {
 
-        const stats = await loadHomeStats();
+        // عدد المواد
+        const {
+            count: subjectsCount,
+            error: subjectsError
+        } = await supabaseClient
+            .from('subjects')
+            .select('*', {
+                count: 'exact',
+                head: true
+            });
+
+
+        if (subjectsError) {
+            throw subjectsError;
+        }
+
+
+        // عدد الملفات التعليمية
+        const {
+            count: filesCount,
+            error: filesError
+        } = await supabaseClient
+            .from('material_files')
+            .select('*', {
+                count: 'exact',
+                head: true
+            });
+
+
+        if (filesError) {
+            throw filesError;
+        }
+
+
+        // جلب أسماء أعضاء هيئة التدريس
+        const {
+            data: professors,
+            error: professorsError
+        } = await supabaseClient
+            .from('subjects')
+            .select('professor');
+
+
+        if (professorsError) {
+            throw professorsError;
+        }
+
+
+        // حذف القيم الفارغة والتكرارات
+        const uniqueProfessors = new Set(
+            professors
+                .map(item => item.professor)
+                .filter(name => name && name.trim() !== '')
+        );
+
 
         // وضع الأرقام في الصفحة
-        animateCounter(
-            'subjectsCount',
-            stats.subjectsCount
-        );
+            animateCounter(
+                'subjectsCount',
+                subjectsCount || 0
+            );
 
-        animateCounter(
-            'filesCount',
-            stats.filesCount
-        );
+            animateCounter(
+                'filesCount',
+                filesCount || 0
+            );
 
-        animateCounter(
-            'professorsCount',
-            stats.professorsCount
-        );
+            animateCounter(
+                'professorsCount',
+                uniqueProfessors.size
+            );
 
     } catch (error) {
 
@@ -180,11 +273,12 @@ async function renderHome() {
             error
         );
 
-        // لو غادر المستخدم الرئيسية قبل انتهاء الطلب قد لا تكون العناصر موجودة
-        ['subjectsCount', 'filesCount', 'professorsCount'].forEach(id => {
-            const element = document.getElementById(id);
-            if (element) element.textContent = '—';
-        });
+
+        document.getElementById('subjectsCount').textContent = '—';
+
+        document.getElementById('filesCount').textContent = '—';
+
+        document.getElementById('professorsCount').textContent = '—';
 
     }
 
@@ -225,4 +319,58 @@ function animateCounter(elementId, target, duration = 1000) {
 
     requestAnimationFrame(updateCounter);
 
+}
+
+
+/* نسخ رابط معمل الميكنة الزراعية */
+function initFeaturedLabCopy() {
+
+    const btn = document.getElementById('featuredCopyBtn');
+    if (!btn) return;
+
+    const label = btn.querySelector('span');
+    const icon = btn.querySelector('i');
+    let timer = null;
+
+    function legacyCopy(text) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(area);
+        return ok;
+    }
+
+    function show(text, ok) {
+        label.textContent = text;
+        icon.className = 'ic ' + (ok ? 'ic-check' : 'ic-copy');
+        btn.classList.toggle('is-done', ok);
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            label.textContent = 'نسخ الرابط';
+            icon.className = 'ic ic-copy';
+            btn.classList.remove('is-done');
+        }, 2000);
+    }
+
+    btn.addEventListener('click', function () {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(FEATURED_LAB_URL).then(
+                function () { show('تم نسخ الرابط', true); },
+                function () {
+                    if (legacyCopy(FEATURED_LAB_URL)) show('تم نسخ الرابط', true);
+                    else show('تعذر النسخ، انسخه يدويًا', false);
+                }
+            );
+        } else if (legacyCopy(FEATURED_LAB_URL)) {
+            show('تم نسخ الرابط', true);
+        } else {
+            show('تعذر النسخ، انسخه يدويًا', false);
+        }
+    });
 }

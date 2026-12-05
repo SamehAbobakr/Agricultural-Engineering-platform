@@ -762,3 +762,14 @@ main.dash-locked > :not(#dash-gate) {
 .dash-gate-actions:empty {
     display: none;
 }
+
+
+/* =========================================
+   عرض المحتوى: متوسّط بحد أقصى مثل صفحة المجتمع
+========================================= */
+
+.dashboard-page .content-area {
+    width: 100%;
+    max-width: 1250px;
+    margin-inline: auto;
+}
