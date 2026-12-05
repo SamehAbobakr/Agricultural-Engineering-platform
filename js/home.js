@@ -16,17 +16,17 @@ async function renderHome() {
             <div class="stats-grid">
 
                 <div class="stat-card">
-                    <h3 id="subjectsCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
+                    <h3 id="subjectsCount">...</h3>
                     <p><i class="ic ic-library" aria-hidden="true"></i> إجمالي المواد المتاحة</p>
                 </div>
 
                 <div class="stat-card">
-                    <h3 id="filesCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
+                    <h3 id="filesCount">...</h3>
                     <p><i class="ic ic-folder" aria-hidden="true"></i> إجمالي الملفات التعليمية</p>
                 </div>
 
                 <div class="stat-card">
-                    <h3 id="professorsCount" class="is-loading" aria-busy="true" aria-label="جارٍ التحميل">000</h3>
+                    <h3 id="professorsCount">...</h3>
                     <p><i class="ic ic-teacher" aria-hidden="true"></i> أعضاء هيئة التدريس</p>
                 </div>
 
@@ -38,7 +38,7 @@ async function renderHome() {
 
 
             <!-- العدّاد التنازلي للامتحانات (يُملأ من جدول exam_countdown، ويبقى مخفيًا إن لم يوجد امتحان قادم) -->
-            <div id="examCountdown" hidden></div>
+            <div id="examCountdown" class="exam-countdown-list" hidden></div>
 
             <h2 class="section-title">
                 اختر القسم التعليمي
@@ -278,31 +278,20 @@ async function renderHome() {
         );
 
 
-        // فشل الجلب: نوقف التحميل ونعرض شرطة بدل رقم
-        ['subjectsCount', 'filesCount', 'professorsCount'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            finishStatLoading(el);
-            el.textContent = '—';
-        });
+        document.getElementById('subjectsCount').textContent = '—';
+
+        document.getElementById('filesCount').textContent = '—';
+
+        document.getElementById('professorsCount').textContent = '—';
 
     }
 
 }
-/* إنهاء حالة التحميل (يُزيل الـ skeleton ويُعيد قراءة الرقم لقارئات الشاشة) */
-function finishStatLoading(element) {
-    element.classList.remove('is-loading');
-    element.removeAttribute('aria-busy');
-    element.removeAttribute('aria-label');
-}
-
 function animateCounter(elementId, target, duration = 1000) {
 
     const element = document.getElementById(elementId);
 
     if (!element) return;
-
-    finishStatLoading(element);
 
     let start = 0;
 
@@ -395,6 +384,9 @@ function initFeaturedLabCopy() {
    العدّاد التنازلي للامتحانات
 ========================================= */
 
+/** أقصى عدد كروت تظهر في الصفحة الرئيسية */
+const EXAM_COUNTDOWN_MAX = 2;
+
 /** تاريخ اليوم بتوقيت الجهاز بصيغة YYYY-MM-DD */
 function examLocalDateString(d) {
     const pad = function (n) { return String(n).padStart(2, '0'); };
@@ -410,30 +402,32 @@ function examDaysLeft(dateStr, now) {
     return Math.round((exam - today) / 86400000);
 }
 
-function renderExamCountdown(exam, now) {
+/** يبني كارت واحد؛ نصوص قاعدة البيانات تُوضع بـ textContent (لا HTML) */
+function buildExamCountdownCard(exam, now) {
 
-    const box = document.getElementById('examCountdown');
-    if (!box || !exam) return;
-
-    const days = examDaysLeft(exam.exam_date, now || new Date());
-    if (days === null || days < 0) return;
+    const days = examDaysLeft(exam.exam_date, now);
+    if (days === null || days < 0) return null;
 
     const parts = exam.exam_date.split('-').map(Number);
     const dateLabel = new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('ar-EG', {
         weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     });
 
+    // النص العلوي: من حقل label إن وُجد (مثل «متبقٍّ على رمضان»)، وإلا النص الافتراضي للامتحان
+    const customLabel = exam.label && String(exam.label).trim();
+
     let big, unit, line;
     if (days === 0) {
-        big = 'اليوم'; unit = ''; line = 'موعد الامتحان اليوم، بالتوفيق للجميع';
+        big = 'اليوم'; unit = ''; line = customLabel || 'موعد الامتحان اليوم، بالتوفيق للجميع';
     } else if (days === 1) {
-        big = 'غدًا'; unit = ''; line = 'الامتحان غدًا، راجع وجهّز نفسك';
+        big = 'غدًا'; unit = ''; line = customLabel || 'الامتحان غدًا، راجع وجهّز نفسك';
     } else {
-        big = days.toLocaleString('ar-EG'); unit = 'يوم'; line = 'متبقٍّ على الامتحان';
+        big = days.toLocaleString('ar-EG'); unit = 'يوم'; line = customLabel || 'متبقٍّ على الامتحان';
     }
 
-    box.className = 'exam-countdown' + (days <= 7 ? ' is-soon' : '');
-    box.innerHTML = `
+    const card = document.createElement('div');
+    card.className = 'exam-countdown' + (days <= 7 ? ' is-soon' : '');
+    card.innerHTML = `
         <div class="exam-countdown-icon" aria-hidden="true"><i class="ic ic-calendar"></i></div>
         <div class="exam-countdown-info">
             <span class="exam-countdown-line"></span>
@@ -445,12 +439,29 @@ function renderExamCountdown(exam, now) {
         </div>
     `;
 
-    // نصوص قادمة من قاعدة البيانات تُوضع بـ textContent (لا HTML)
-    box.querySelector('.exam-countdown-line').textContent = line;
-    box.querySelector('.exam-countdown-title').textContent = exam.title;
-    box.querySelector('.exam-countdown-date').textContent = dateLabel;
-    box.querySelector('.exam-countdown-days b').textContent = big;
-    box.querySelector('.exam-countdown-days small').textContent = unit;
+    card.querySelector('.exam-countdown-line').textContent = line;
+    card.querySelector('.exam-countdown-title').textContent = exam.title;
+    card.querySelector('.exam-countdown-date').textContent = dateLabel;
+    card.querySelector('.exam-countdown-days b').textContent = big;
+    card.querySelector('.exam-countdown-days small').textContent = unit;
+
+    return card;
+}
+
+/** يعرض أقرب موعدين قادمين تحت بعض */
+function renderExamCountdown(exams, now) {
+
+    const box = document.getElementById('examCountdown');
+    if (!box || !exams || !exams.length) return;
+
+    const today = now || new Date();
+    const cards = exams
+        .map(function (exam) { return buildExamCountdownCard(exam, today); })
+        .filter(Boolean);
+
+    if (!cards.length) return;
+
+    box.replaceChildren.apply(box, cards);
     box.hidden = false;
 }
 
@@ -460,17 +471,24 @@ async function loadExamCountdown() {
 
         const today = examLocalDateString(new Date());
 
-        const { data, error } = await supabaseClient
-            .from('exam_countdown')
-            .select('title, exam_date')
-            .eq('is_active', true)
-            .gte('exam_date', today)
-            .order('exam_date', { ascending: true })
-            .limit(1);
+        const query = function (columns) {
+            return supabaseClient
+                .from('exam_countdown')
+                .select(columns)
+                .eq('is_active', true)
+                .gte('exam_date', today)
+                .order('exam_date', { ascending: true })
+                .limit(EXAM_COUNTDOWN_MAX);
+        };
+
+        let { data, error } = await query('title, label, exam_date');
+
+        // لو عمود label لم يُضَف بعد (لم يُشغَّل 002) نرجع للاستعلام القديم بدل إخفاء الكارت
+        if (error) ({ data, error } = await query('title, exam_date'));
 
         if (error) throw error;
 
-        if (data && data.length) renderExamCountdown(data[0]);
+        if (data && data.length) renderExamCountdown(data);
 
     } catch (error) {
 

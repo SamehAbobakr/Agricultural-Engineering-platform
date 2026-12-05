@@ -493,6 +493,14 @@
    العدّاد التنازلي للامتحانات
 ========================================= */
 
+.exam-countdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.exam-countdown-list[hidden] { display: none; }
+
 .exam-countdown {
     display: flex;
     align-items: center;
