@@ -151,6 +151,27 @@ const RoomsApi = {
         });
     },
 
+    // لوحة الشرف (RPC للمسجَّلين فقط): { rank, name, points, solved, isMe }
+    getLeaderboard(limit) {
+        return RoomsApi.run(function (c) {
+            return c.rpc('get_rooms_leaderboard', { p_limit: limit || 20 });
+        }).then(function (res) {
+            if (res.error) return res;
+
+            const rows = (Array.isArray(res.data) ? res.data : []).map(function (r) {
+                return {
+                    rank: Number(r.rank) || 0,
+                    name: String(r.display_name || ''),
+                    points: Number(r.points) || 0,
+                    solved: Number(r.solved_questions) || 0,
+                    isMe: r.is_me === true
+                };
+            });
+
+            return { data: rows, error: null };
+        });
+    },
+
     // جلب أسئلة المهمة من RPC
     // الإجابات الصحيحة لا تصل إلى المتصفح
     getTaskQuestions(taskId) {
