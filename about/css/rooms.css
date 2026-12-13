@@ -31,6 +31,12 @@ body.rm-body {
     color: var(--rm-text);
     font-family: var(--font-main, "Cairo", "Segoe UI", Tahoma, sans-serif);
     font-size: 1.05rem;
+
+    /* تثبيت الفوتر أسفل الشاشة: المحتوى يتمدد والفوتر ينزل لآخر الصفحة */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
 @supports (background: color-mix(in srgb, red 10%, transparent)) {
@@ -56,8 +62,14 @@ body.rm-body.rm-viewer-open {
 }
 
 body.rm-body .rm-main {
-    min-height: 62vh;
+    flex: 1 0 auto;
+    width: 100%;
     line-height: 1.8;
+}
+
+body.rm-body .main-footer {
+    flex-shrink: 0;
+    margin-top: auto;
 }
 
 body.rm-body .main-footer p {
@@ -90,7 +102,10 @@ body.rm-body .main-footer p {
     border-radius: var(--radius-md, 12px);
     background: var(--rm-btn-bg);
     color: var(--rm-btn-fg);
-    font: 700 0.95rem/1.4 inherit;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.4;
     text-decoration: none;
     cursor: pointer;
     transition: filter var(--dur, 0.2s) ease, box-shadow var(--dur, 0.2s) ease;
