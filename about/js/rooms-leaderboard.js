@@ -27,13 +27,34 @@ const RoomsLeaderboard = {
         }
     },
 
+    // استدعاء الدالة مباشرة عبر RoomsApi.run (لا يعتمد على تعديل في rooms-api.js)
+    fetchRows(limit) {
+        return RoomsApi.run(function (c) {
+            return c.rpc('get_rooms_leaderboard', { p_limit: limit });
+        }).then(function (res) {
+            if (res.error) return res;
+
+            const rows = (Array.isArray(res.data) ? res.data : []).map(function (r) {
+                return {
+                    rank: Number(r.rank) || 0,
+                    name: String(r.display_name || ''),
+                    points: Number(r.points) || 0,
+                    solved: Number(r.solved_questions) || 0,
+                    isMe: r.is_me === true
+                };
+            });
+
+            return { data: rows, error: null };
+        });
+    },
+
     async refresh() {
         const lb = RoomsLeaderboard;
         const session = await RoomsApi.getSession();
         lb.lastUserId = session && session.user ? session.user.id : null;
 
         lb.root.setAttribute('aria-busy', 'true');
-        const res = await RoomsApi.getLeaderboard(lb.LIMIT);
+        const res = await lb.fetchRows(lb.LIMIT);
         lb.root.setAttribute('aria-busy', 'false');
 
         if (res.error) {
